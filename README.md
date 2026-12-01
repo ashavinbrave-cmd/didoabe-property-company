@@ -32,7 +32,7 @@ npm run dev
 Vite opens the homepage at `http://localhost:3000`. The homepage carousel advances automatically in both directions; the Vacant Houses page is available from the navigation. For temporary testing from another device on the same network, run `npm run dev:lan`; this exposes the development server to the local network.
 The standalone Vite server does not run Cloudflare Pages Functions. The online submission routes are available in Cloudflare Pages once the deployment settings below are configured.
 
-The included listings are demonstration data only. Application and vacancy inquiry submissions use same-origin Cloudflare Pages Functions. Configure production and preview bindings independently: keep preview submissions disabled until a staging portal is provisioned, and enable production only with the production portal origin and matching server-side credentials. WhatsApp, telephone, email, and office address values remain placeholders and are not linked until all official contact details are supplied and verified.
+The included listings are demonstration data only. Application and vacancy inquiry submissions use same-origin Cloudflare Pages Functions. Configure production and preview bindings independently: keep preview submissions disabled until a staging portal is provisioned, and enable production only with the production portal origin and matching server-side credentials. Company contact details and office addresses are rendered from `src/data/companyData.ts`; verify them with the company before publication.
 
 ## Checks
 

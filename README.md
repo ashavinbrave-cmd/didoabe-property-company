@@ -1,6 +1,6 @@
 # Didoabe Property Company Website
 
-A lightweight React and Vite website for Didoabe Property Company. The public site is static: it has no database, API server, authentication, analytics, or inquiry storage.
+A lightweight React and Vite website for Didoabe Property Company. The frontend is static; public vacancy applications and inquiries are passed through Cloudflare Pages Functions to the private management portal. The website itself does not store submissions.
 
 ## Features
 
@@ -8,7 +8,7 @@ A lightweight React and Vite website for Didoabe Property Company. The public si
 - A homepage Vacant Houses carousel and a dedicated listings page available from desktop and mobile navigation. Included listings are labelled demonstrations, not confirmed Didoabe vacancies.
 - Responsive navigation and light/dark display themes.
 - A browser-only rental income scenario calculator. It has no prefilled rent or fee rate and uses only values entered by the visitor.
-- Contact forms validate locally and prepare WhatsApp drafts. The visitor must review the draft and press **Send** in WhatsApp before the company receives it. Telephone, email, and map links are also provided.
+- General contact forms validate locally and prepare WhatsApp drafts. The visitor must review the draft and press **Send** in WhatsApp before the company receives it. Vacancy applications and inquiries use a same-origin, spam-protected portal proxy when configured. Telephone, email, and map links are also provided.
 - Local property photos with generated smaller JPEG variants, intrinsic dimensions, responsive source selection, lazy loading below the fold, and a one-shot branded fallback if an image fails to load.
 - Browser metadata is updated for the active site section. Hash-based navigation keeps the site on one static document.
 
@@ -30,8 +30,9 @@ npm run dev
 ```
 
 Vite opens the homepage at `http://localhost:3000`. The homepage carousel advances automatically in both directions; the Vacant Houses page is available from the navigation. For temporary testing from another device on the same network, run `npm run dev:lan`; this exposes the development server to the local network.
+The standalone Vite server does not run Cloudflare Pages Functions. The online submission routes are available in Cloudflare Pages once the deployment settings below are configured.
 
-The included listings are demonstration data only. Application and vacancy inquiry handlers are connection points for Didoabe's private Management System and are not connected in this repository. WhatsApp, telephone, email, and office address values remain placeholders and are not linked until all official contact details are supplied and verified.
+The included listings are demonstration data only. Application and vacancy inquiry submissions use same-origin Cloudflare Pages Functions. The private portal has no staging base URL yet, so the proxy remains disabled until one is provisioned. WhatsApp, telephone, email, and office address values remain placeholders and are not linked until all official contact details are supplied and verified.
 
 ## Checks
 
@@ -49,9 +50,14 @@ Create a Pages project using this repository and set:
 
 - **Build command:** `npm run build`
 - **Build output directory:** `dist`
-- **Environment variables:** none required
+- **Build variable:** `VITE_TURNSTILE_SITE_KEY` (the public Turnstile site key; not a secret)
+- **Pages runtime variables:** `PUBLIC_SITE_ORIGIN` (exact public origin), `PORTAL_API_BASE_URL` (portal origin, only after staging is provisioned), and `TURNSTILE_SECRET_KEY` (encrypted secret)
+- **Pages secret:** `PUBLIC_API_KEY` (encrypted portal `PUBLIC_API_KEY`, when required by the portal)
 
-The app uses hash-based navigation, so all sections are served from the static `index.html` document and do not need per-route rewrite rules. `public/_headers` provides response headers and cache policies copied into `dist` by Vite. Its Content Security Policy includes hashes for the two inline scripts in `index.html`; update those hashes if either script changes. Cloudflare Pages serves the built files; no Node.js API server or database is required.
+`functions/api/public/applications.ts` and `functions/api/public/inquiries.ts` provide the same-origin submission routes. Keep all portal credentials in Cloudflare Pages runtime variables/secrets; never use a `VITE_` name for them. The proxy returns a service-unavailable response when its site origin, portal base URL, or Turnstile secret is missing, so submissions remain disabled until configured. Do not configure a production portal URL until the private portal staging environment exists. Set the Cloudflare Turnstile widget hostname to the public website hostname.
+Before enabling staging, also set the private portal's own `PUBLIC_SITE_ORIGIN` to the exact public website origin.
+
+The app uses hash-based navigation, so page sections do not need rewrite rules. `public/_headers` provides response headers and cache policies copied into `dist` by Vite. Its Content Security Policy includes hashes for the two inline scripts in `index.html`; update those hashes if either script changes. Cloudflare Pages serves the built files and Functions; no Node.js API server or database is required.
 
 The site generates its canonical URL from the deployed origin. A sitemap with absolute URLs is not included because the production domain must be confirmed first.
 

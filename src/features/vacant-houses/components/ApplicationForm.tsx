@@ -19,6 +19,7 @@ import {
   isValidPhoneNumber,
 } from '../utils/formatters';
 import { isValidEmail } from '../../../utils/validation';
+import { PublicSubmissionVerification } from './PublicSubmissionVerification';
 
 interface ApplicationFormProps {
   property: PropertyListing;
@@ -28,7 +29,8 @@ interface ApplicationFormProps {
    * application payload to the private Property Management System (PMS).
    */
   onSubmitApplication?: (
-    payload: PropertyApplicationPayload
+    payload: PropertyApplicationPayload,
+    verification: { turnstileToken: string; website: string },
   ) => Promise<void> | void;
 }
 
@@ -50,6 +52,9 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
   const [errors, setErrors] = useState<FormErrors>({});
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [verificationReset, setVerificationReset] = useState(0);
+  const [website, setWebsite] = useState('');
   const [submittedPayload, setSubmittedPayload] =
     useState<PropertyApplicationPayload | null>(null);
   const [submitMode, setSubmitMode] = useState<'pms' | 'whatsapp' | null>(null);
@@ -101,10 +106,12 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
     }
     setIsSubmitting(true);
     try {
-      await onSubmitApplication(payload);
+      await onSubmitApplication(payload, { turnstileToken, website });
       setSubmittedPayload(payload);
       setSubmitMode('pms');
     } catch {
+      setTurnstileToken('');
+      setVerificationReset((version) => version + 1);
       setSubmissionError(
         'We could not submit your application. It has not been confirmed as received. Please check your connection and try again.'
       );
@@ -233,7 +240,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
                 {submitMode === 'whatsapp'
                   ? 'Your application details have been formatted for WhatsApp. If WhatsApp did not open automatically, use the button below.'
                   : onSubmitApplication
-                  ? 'Your application payload has been passed to the connected Didoabe Property Management System handler.'
+                  ? 'Your application was accepted by the connected Didoabe Property Management System.'
                   : 'This standalone page is not connected yet. Your details were not transmitted or stored. The connection can be enabled after the private management portal is configured.'}
               </p>
             </div>
@@ -301,6 +308,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
                 id="applicant-full-name"
                 type="text"
                 required
+                maxLength={200}
                 value={fullName}
                 onChange={(e) => {
                   setFullName(e.target.value);
@@ -330,6 +338,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
                 type="tel"
                 inputMode="tel"
                 required
+                maxLength={40}
                 value={telephoneNumber}
                 onChange={(e) => {
                   setTelephoneNumber(e.target.value);
@@ -358,6 +367,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
               type="email"
               autoComplete="email"
               required
+              maxLength={254}
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -381,6 +391,7 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
             <input
               id="applicant-alternative-location"
               type="text"
+              maxLength={460}
               value={preferredAlternativeLocation}
               onChange={(e) => {
                 setPreferredAlternativeLocation(e.target.value);
@@ -404,15 +415,23 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
             </p>
           </div>
 
+          <PublicSubmissionVerification
+            turnstileToken={turnstileToken}
+            onTokenChange={setTurnstileToken}
+            resetVersion={verificationReset}
+            website={website}
+            onWebsiteChange={setWebsite}
+          />
+
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !turnstileToken}
               className="min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#185DF1] hover:bg-[#144ED0] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#031130] focus-visible:ring-offset-2"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
-              <span>{isSubmitting ? 'Preparing Application...' : 'Submit Application'}</span>
+              <span>{isSubmitting ? 'Submitting Application...' : 'Submit Application'}</span>
             </button>
 
             <button

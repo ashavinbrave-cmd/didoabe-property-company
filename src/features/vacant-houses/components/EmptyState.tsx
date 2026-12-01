@@ -10,12 +10,16 @@ import {
 } from '../utils/formatters';
 import { isValidEmail } from '../../../utils/validation';
 import { ResilientImage } from './ResilientImage';
+import { PublicSubmissionVerification } from './PublicSubmissionVerification';
 
 interface EmptyStateProps {
   config: DidoabeContactConfig;
   isFilteredEmpty?: boolean;
   onClearFilters?: () => void;
-  onSubmitInquiry?: (payload: VacantInquiryPayload) => Promise<void> | void;
+  onSubmitInquiry?: (
+    payload: VacantInquiryPayload,
+    verification: { turnstileToken: string; website: string },
+  ) => Promise<void> | void;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
@@ -32,6 +36,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [submittedPayload, setSubmittedPayload] = useState<VacantInquiryPayload | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [verificationReset, setVerificationReset] = useState(0);
+  const [website, setWebsite] = useState('');
 
   const validate = (): boolean => {
     const nextErrors: { name?: string; email?: string; location?: string; phone?: string } = {};
@@ -69,9 +76,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
     setIsSubmitting(true);
     try {
-      await onSubmitInquiry(payload);
+      await onSubmitInquiry(payload, { turnstileToken, website });
       setSubmittedPayload(payload);
     } catch (error) {
+      setTurnstileToken('');
+      setVerificationReset((version) => version + 1);
       // Keep technical details out of the public message, but make the actual
       // failure available in the browser console for support and diagnosis.
       console.error('Didoabe vacancy notification submission failed:', error);
@@ -144,7 +153,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <div className="mt-6 p-5 rounded-xl bg-[#F3F7FE] border border-[#185DF1]/25 space-y-2">
               <div className="flex items-center gap-2 text-[#185DF1] font-semibold text-sm">
                 <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Enquiry Request Prepared</span>
+                <span>Enquiry Submitted</span>
               </div>
               <p className="text-sm text-[#031130]/80 leading-relaxed">
                 Preferred location: <strong className="text-[#031130]">{submittedPayload.preferredLocation}</strong> ·
@@ -179,12 +188,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="empty-visitor-name" className="block text-xs font-semibold text-[#031130]/80 mb-1.5">Your name <span className="text-[#185DF1]">*</span></label>
-                  <input id="empty-visitor-name" autoComplete="name" value={visitorName} onChange={(e) => { setVisitorName(e.target.value); setSubmissionError(null); if (errors.name) setErrors({ ...errors, name: undefined }); }} placeholder="Your full name" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F3F7FE] border border-[#031130]/15 text-sm text-[#031130] placeholder:text-[#031130]/45 focus:outline-none focus:bg-white focus:border-[#185DF1] focus:ring-2 focus:ring-[#185DF1]/20" />
+                  <input id="empty-visitor-name" autoComplete="name" maxLength={200} value={visitorName} onChange={(e) => { setVisitorName(e.target.value); setSubmissionError(null); if (errors.name) setErrors({ ...errors, name: undefined }); }} placeholder="Your full name" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F3F7FE] border border-[#031130]/15 text-sm text-[#031130] placeholder:text-[#031130]/45 focus:outline-none focus:bg-white focus:border-[#185DF1] focus:ring-2 focus:ring-[#185DF1]/20" />
                   {errors.name && <p className="mt-1 text-xs text-red-700 font-medium">{errors.name}</p>}
                 </div>
                 <div>
                   <label htmlFor="empty-visitor-email" className="block text-xs font-semibold text-[#031130]/80 mb-1.5">Email address <span className="text-[#185DF1]">*</span></label>
-                  <input id="empty-visitor-email" type="email" autoComplete="email" value={visitorEmail} onChange={(e) => { setVisitorEmail(e.target.value); setSubmissionError(null); if (errors.email) setErrors({ ...errors, email: undefined }); }} placeholder="you@example.com" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F3F7FE] border border-[#031130]/15 text-sm text-[#031130] placeholder:text-[#031130]/45 focus:outline-none focus:bg-white focus:border-[#185DF1] focus:ring-2 focus:ring-[#185DF1]/20" />
+                  <input id="empty-visitor-email" type="email" autoComplete="email" maxLength={254} value={visitorEmail} onChange={(e) => { setVisitorEmail(e.target.value); setSubmissionError(null); if (errors.email) setErrors({ ...errors, email: undefined }); }} placeholder="you@example.com" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F3F7FE] border border-[#031130]/15 text-sm text-[#031130] placeholder:text-[#031130]/45 focus:outline-none focus:bg-white focus:border-[#185DF1] focus:ring-2 focus:ring-[#185DF1]/20" />
                   {errors.email && <p className="mt-1 text-xs text-red-700 font-medium">{errors.email}</p>}
                 </div>
                 <div>
@@ -197,6 +206,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                   <input
                     id="empty-preferred-location"
                     type="text"
+                    maxLength={180}
                     value={preferredLocation}
                     onChange={(e) => {
                       setPreferredLocation(e.target.value);
@@ -222,6 +232,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                     id="empty-telephone-number"
                     type="tel"
                     inputMode="tel"
+                    maxLength={40}
                     value={telephoneNumber}
                     onChange={(e) => {
                       setTelephoneNumber(e.target.value);
@@ -243,10 +254,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                 </p>
               )}
 
+              <PublicSubmissionVerification
+                turnstileToken={turnstileToken}
+                onTokenChange={setTurnstileToken}
+                resetVersion={verificationReset}
+                website={website}
+                onWebsiteChange={setWebsite}
+              />
+
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !turnstileToken}
                   className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#185DF1] hover:bg-[#144ED0] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#031130] focus-visible:ring-offset-2"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />

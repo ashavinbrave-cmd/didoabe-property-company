@@ -57,7 +57,6 @@ export function mapApplicationToManagementPortal(
 ): ManagementPortalApplicationRequest {
   return {
     propertyId: payload.propertyId,
-    propertyName: payload.propertyName,
     applicantName: payload.applicantFullName,
     applicantEmail: payload.applicantEmail,
     applicantPhone: payload.telephoneNumber,

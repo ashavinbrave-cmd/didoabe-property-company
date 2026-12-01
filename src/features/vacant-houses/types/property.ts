@@ -75,7 +75,6 @@ export interface ManagementPortalProperty {
 /** Request shape accepted by the private portal's public application endpoint. */
 export interface ManagementPortalApplicationRequest {
   propertyId: string;
-  propertyName: string;
   applicantName: string;
   applicantEmail: string;
   applicantPhone: string;
@@ -94,6 +93,7 @@ export interface VacantInquiryPayload {
 }
 
 export interface ManagementPortalInquiryRequest {
+  propertyId?: string;
   visitorName: string;
   visitorEmail: string;
   visitorPhone: string;

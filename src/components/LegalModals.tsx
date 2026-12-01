@@ -94,7 +94,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type })
               </p>
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">1. Website inquiry forms</h4>
               <p>
-                The website does not store form entries or send them to a company database. Opening a prepared message passes its text to WhatsApp in a link so WhatsApp can load the draft. The company receives your inquiry only if you press Send in WhatsApp.
+                Vacant Houses application and vacancy inquiry details are sent to Didoabe's private property management system when online submissions are enabled; the public website does not store these submissions. Cloudflare Turnstile checks these forms for spam and processes verification data. Other website inquiry forms prepare a WhatsApp draft and are not sent unless you press Send in WhatsApp.
               </p>
 
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">2. WhatsApp</h4>
@@ -114,7 +114,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type })
               </p>
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">1. Website inquiries</h4>
               <p>
-                Completing a website form prepares an inquiry for WhatsApp; it does not send the message or confirm that the company received it. You must review and send the draft in WhatsApp, or contact the company using the details on this site.
+                Vacant Houses applications and vacancy inquiries are submitted to Didoabe's private property management system when the online service is enabled; a confirmation is shown only after the system accepts the submission. Other inquiry forms prepare a WhatsApp draft and do not send it. Review and press Send in WhatsApp to deliver those messages.
               </p>
 
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">2. Estimates and examples</h4>

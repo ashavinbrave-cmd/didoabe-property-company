@@ -92,7 +92,7 @@ function validApplication(value: Record<string, unknown>): boolean {
 
 function validInquiry(value: Record<string, unknown>): boolean {
   return (value.propertyId === undefined || text(value.propertyId, 1, 128)) &&
-    text(value.visitorName, 2, 200) &&
+    text(value.visitorName, 2, 120) &&
     validEmail(value.visitorEmail) &&
     (value.visitorPhone === undefined || validPhone(value.visitorPhone)) &&
     text(value.subject, 2, 200) &&

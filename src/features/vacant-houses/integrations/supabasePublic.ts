@@ -13,6 +13,68 @@ interface SubmissionVerification {
   website: string;
 }
 
+const publicSubmissionErrorCodes = [
+  'method_not_allowed',
+  'submission_service_unavailable',
+  'origin_not_allowed',
+  'json_required',
+  'idempotency_key_required',
+  'request_too_large',
+  'invalid_json',
+  'invalid_submission',
+  'verification_unavailable',
+  'verification_failed',
+  'portal_unavailable',
+  'portal_rejected_submission',
+] as const;
+
+export type PublicSubmissionErrorCode = typeof publicSubmissionErrorCodes[number];
+
+const publicSubmissionErrorCodeSet = new Set<string>(publicSubmissionErrorCodes);
+
+function isPublicSubmissionErrorCode(value: unknown): value is PublicSubmissionErrorCode {
+  return typeof value === 'string' && publicSubmissionErrorCodeSet.has(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export class PublicSubmissionError extends Error {
+  constructor(readonly code: PublicSubmissionErrorCode) {
+    super(code);
+    this.name = 'PublicSubmissionError';
+  }
+}
+
+export function getPublicSubmissionErrorMessage(
+  error: unknown,
+  form: 'application' | 'inquiry',
+): string {
+  const subject = form === 'inquiry' ? 'inquiry' : 'application';
+  if (!(error instanceof PublicSubmissionError)) {
+    return `A connection problem interrupted your ${subject}. We could not confirm it was received. Please check your connection and try again.`;
+  }
+
+  if (error.code === 'verification_failed') {
+    return `The spam check could not verify your ${subject}. Complete a fresh check and try again; it has not been confirmed as received.`;
+  }
+  if (error.code === 'verification_unavailable') {
+    return `The spam check is temporarily unavailable. Your ${subject} has not been confirmed as received. Please try again later.`;
+  }
+  if (error.code === 'invalid_submission' || error.code === 'request_too_large') {
+    return `Some ${subject} details could not be accepted. Check the form and try again; it has not been confirmed as received.`;
+  }
+  if (
+    error.code === 'submission_service_unavailable' ||
+    error.code === 'portal_unavailable' ||
+    error.code === 'portal_rejected_submission'
+  ) {
+    return `The Didoabe management system could not confirm your ${subject}. Please try again later or contact the company directly.`;
+  }
+  return `We could not confirm your ${subject} was received. Please try again later or contact the company directly.`;
+}
+
 const pendingSubmissionKeys = new Map<string, string>();
 
 interface DatabaseProperty {
@@ -123,7 +185,21 @@ async function submitPublicForm(
     },
     body: JSON.stringify({ ...payload, ...verification }),
   });
-  if (!response.ok) throw new Error('Public submission failed.');
+  if (!response.ok) {
+    let responseError: unknown;
+    try {
+      const body: unknown = await response.json();
+      if (isRecord(body)) responseError = body.error;
+    } catch {
+      // Use the status-based safe fallback when the proxy response is not JSON.
+    }
+    const code = isPublicSubmissionErrorCode(responseError)
+      ? responseError
+      : response.status >= 500
+        ? 'portal_unavailable'
+        : 'invalid_submission';
+    throw new PublicSubmissionError(code);
+  }
   pendingSubmissionKeys.delete(fingerprint);
 }
 

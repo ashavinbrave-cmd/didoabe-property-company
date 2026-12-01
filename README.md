@@ -32,7 +32,7 @@ npm run dev
 Vite opens the homepage at `http://localhost:3000`. The homepage carousel advances automatically in both directions; the Vacant Houses page is available from the navigation. For temporary testing from another device on the same network, run `npm run dev:lan`; this exposes the development server to the local network.
 The standalone Vite server does not run Cloudflare Pages Functions. The online submission routes are available in Cloudflare Pages once the deployment settings below are configured.
 
-The included listings are demonstration data only. Application and vacancy inquiry submissions use same-origin Cloudflare Pages Functions. The private portal has no staging base URL yet, so the proxy remains disabled until one is provisioned. WhatsApp, telephone, email, and office address values remain placeholders and are not linked until all official contact details are supplied and verified.
+The included listings are demonstration data only. Application and vacancy inquiry submissions use same-origin Cloudflare Pages Functions. Configure production and preview bindings independently: keep preview submissions disabled until a staging portal is provisioned, and enable production only with the production portal origin and matching server-side credentials. WhatsApp, telephone, email, and office address values remain placeholders and are not linked until all official contact details are supplied and verified.
 
 ## Checks
 
@@ -46,7 +46,7 @@ npm run build
 
 ## Cloudflare Pages deployment
 
-Create a Pages project using this repository and set:
+Create a Pages project using this repository and configure these bindings for the environment being deployed:
 
 - **Build command:** `npm run build`
 - **Build output directory:** `dist`
@@ -54,7 +54,7 @@ Create a Pages project using this repository and set:
 - **Pages runtime variables:** `PUBLIC_SITE_ORIGIN` (exact public origin), `PORTAL_API_BASE_URL` (portal origin, only after staging is provisioned), and `TURNSTILE_SECRET_KEY` (encrypted secret)
 - **Pages secret:** `PUBLIC_API_KEY` (encrypted portal `PUBLIC_API_KEY`, when required by the portal)
 
-`functions/api/public/applications.ts` and `functions/api/public/inquiries.ts` provide the same-origin submission routes. Keep all portal credentials in Cloudflare Pages runtime variables/secrets; never use a `VITE_` name for them. The proxy returns a service-unavailable response when its site origin, portal base URL, or Turnstile secret is missing, so submissions remain disabled until configured. Do not configure a production portal URL until the private portal staging environment exists. Set the Cloudflare Turnstile widget hostname to the public website hostname.
+`functions/api/public/applications.ts` and `functions/api/public/inquiries.ts` provide the same-origin submission routes. Keep all portal credentials in Cloudflare Pages runtime variables/secrets; never use a `VITE_` name for them. The proxy returns a service-unavailable response when its site origin, portal base URL, API key, or Turnstile secret is missing, so submissions remain disabled until configured. Do not configure preview submissions against production; enable them only after a private portal staging environment exists. Set the Cloudflare Turnstile widget hostname to the public website hostname.
 Before enabling staging, also set the private portal's own `PUBLIC_SITE_ORIGIN` to the exact public website origin.
 
 The app uses hash-based navigation, so page sections do not need rewrite rules. `public/_headers` provides response headers and cache policies copied into `dist` by Vite. Its Content Security Policy includes hashes for the two inline scripts in `index.html`; update those hashes if either script changes. Cloudflare Pages serves the built files and Functions; no Node.js API server or database is required.

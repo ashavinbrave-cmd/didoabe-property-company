@@ -168,6 +168,20 @@ test('rejects invalid form data before verification', async () => {
   });
 });
 
+test('rejects inquiry names longer than the portal accepts before verification', async () => {
+  await withMockedFetch(async () => {
+    assert.fail('invalid inquiry names must not be verified or forwarded');
+  }, async () => {
+    const response = await handlePublicSubmission(
+      request({ ...inquiry, visitorName: 'A'.repeat(121) }),
+      env,
+      'inquiries',
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { ok: false, error: 'invalid_submission' });
+  });
+});
+
 test('rejects oversized request bodies', async () => {
   const response = await handlePublicSubmission(
     request({ ...application, message: 'x'.repeat(10_000) }),

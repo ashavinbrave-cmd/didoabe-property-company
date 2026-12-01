@@ -20,6 +20,7 @@ import {
 } from '../utils/formatters';
 import { isValidEmail } from '../../../utils/validation';
 import { PublicSubmissionVerification } from './PublicSubmissionVerification';
+import { getPublicSubmissionErrorMessage } from '../integrations/supabasePublic';
 
 interface ApplicationFormProps {
   property: PropertyListing;
@@ -109,12 +110,10 @@ export const ApplicationForm: React.FC<ApplicationFormProps> = ({
       await onSubmitApplication(payload, { turnstileToken, website });
       setSubmittedPayload(payload);
       setSubmitMode('pms');
-    } catch {
+    } catch (error) {
       setTurnstileToken('');
       setVerificationReset((version) => version + 1);
-      setSubmissionError(
-        'We could not submit your application. It has not been confirmed as received. Please check your connection and try again.'
-      );
+      setSubmissionError(getPublicSubmissionErrorMessage(error, 'application'));
     } finally {
       setIsSubmitting(false);
     }

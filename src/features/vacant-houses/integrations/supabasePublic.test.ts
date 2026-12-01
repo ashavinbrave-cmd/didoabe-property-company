@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { submitPublicApplication, submitVacancyInquiry } from './supabasePublic';
+import {
+  getPublicSubmissionErrorMessage,
+  PublicSubmissionError,
+  submitPublicApplication,
+  submitVacancyInquiry,
+} from './supabasePublic';
 
 const verification = { turnstileToken: 'turnstile-token', website: '' };
 const application = {
@@ -85,4 +90,35 @@ test('posts vacancy inquiries to the same-origin proxy', async () => {
     turnstileToken: 'turnstile-token',
     website: '',
   });
+});
+
+test('maps safe proxy error codes to useful public inquiry messages', async () => {
+  await withMockedFetch(async () => Response.json(
+    { ok: false, error: 'verification_failed', detail: 'must not be shown' },
+    { status: 403 },
+  ), async () => {
+    await assert.rejects(
+      submitVacancyInquiry({
+        visitorName: 'Amina Example',
+        visitorEmail: 'amina@example.com',
+        preferredLocation: 'Kira',
+        telephoneNumber: '+256772123456',
+        submittedAt: '2026-10-03T00:00:00.000Z',
+      }, verification),
+      (error: unknown) => {
+        assert.ok(error instanceof PublicSubmissionError);
+        assert.equal(error.code, 'verification_failed');
+        assert.match(getPublicSubmissionErrorMessage(error, 'inquiry'), /spam check/i);
+        assert.doesNotMatch(error.message, /must not be shown/);
+        return true;
+      },
+    );
+  });
+});
+
+test('uses a connection message for browser network failures', () => {
+  assert.match(
+    getPublicSubmissionErrorMessage(new TypeError('fetch failed'), 'inquiry'),
+    /connection problem/i,
+  );
 });

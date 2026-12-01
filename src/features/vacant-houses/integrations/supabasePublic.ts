@@ -3,6 +3,17 @@ import type {
   PropertyListing,
   VacantInquiryPayload,
 } from '../types/property';
+import {
+  mapApplicationToManagementPortal,
+  mapInquiryToManagementPortal,
+} from './managementPortalAdapter';
+
+interface SubmissionVerification {
+  turnstileToken: string;
+  website: string;
+}
+
+const pendingSubmissionKeys = new Map<string, string>();
 
 interface DatabaseProperty {
   id: string;
@@ -86,33 +97,46 @@ export async function getPublicProperties(): Promise<PropertyListing[]> {
   return rows.map(mapProperty);
 }
 
-export async function submitPublicApplication(payload: PropertyApplicationPayload): Promise<void> {
-  await request<void>('applications', {
+async function submitPublicForm(
+  route: 'applications' | 'inquiries',
+  payload: object,
+  verification: SubmissionVerification,
+): Promise<void> {
+  const fingerprint = JSON.stringify({ route, payload });
+  let idempotencyKey = pendingSubmissionKeys.get(fingerprint);
+  if (!idempotencyKey) {
+    idempotencyKey = globalThis.crypto?.randomUUID?.();
+    if (!idempotencyKey) {
+      throw new Error('Secure submission identifiers are not available in this browser.');
+    }
+    if (pendingSubmissionKeys.size >= 16) {
+      const oldest = pendingSubmissionKeys.keys().next().value;
+      if (oldest) pendingSubmissionKeys.delete(oldest);
+    }
+    pendingSubmissionKeys.set(fingerprint, idempotencyKey);
+  }
+  const response = await fetch(`/api/public/${route}`, {
     method: 'POST',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({
-      property_id: payload.propertyId,
-      applicant_name: payload.applicantFullName.trim(),
-      applicant_email: payload.applicantEmail.trim(),
-      telephone: payload.telephoneNumber.trim(),
-      preferred_location: payload.preferredAlternativeLocation.trim() || null,
-      property_name: payload.propertyName,
-      property_location: payload.propertyLocation,
-      property_rent_ugx: payload.monthlyRentUgx,
-      property_reference: payload.propertyReference,
-    }),
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify({ ...payload, ...verification }),
   });
+  if (!response.ok) throw new Error('Public submission failed.');
+  pendingSubmissionKeys.delete(fingerprint);
 }
 
-export async function submitVacancyInquiry(payload: VacantInquiryPayload): Promise<void> {
-  await request<void>('inquiries', {
-    method: 'POST',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({
-      visitor_name: payload.visitorName.trim(),
-      visitor_email: payload.visitorEmail.trim(),
-      preferred_location: payload.preferredLocation.trim(),
-      telephone: payload.telephoneNumber.trim(),
-    }),
-  });
+export async function submitPublicApplication(
+  payload: PropertyApplicationPayload,
+  verification: SubmissionVerification,
+): Promise<void> {
+  await submitPublicForm('applications', mapApplicationToManagementPortal(payload), verification);
+}
+
+export async function submitVacancyInquiry(
+  payload: VacantInquiryPayload,
+  verification: SubmissionVerification,
+): Promise<void> {
+  await submitPublicForm('inquiries', mapInquiryToManagementPortal(payload), verification);
 }

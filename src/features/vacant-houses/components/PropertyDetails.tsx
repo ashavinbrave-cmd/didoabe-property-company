@@ -23,7 +23,8 @@ interface PropertyDetailsProps {
   config: DidoabeContactConfig;
   onBack: () => void;
   onSubmitApplication?: (
-    payload: PropertyApplicationPayload
+    payload: PropertyApplicationPayload,
+    verification: { turnstileToken: string; website: string },
   ) => Promise<void> | void;
 }
 

@@ -42,13 +42,15 @@ export interface VacantHousesPageProps {
    * Connect Didoabe's private Property Management System application endpoint.
    */
   onSubmitApplication?: (
-    payload: PropertyApplicationPayload
+    payload: PropertyApplicationPayload,
+    verification: { turnstileToken: string; website: string },
   ) => Promise<void> | void;
   /**
    * Connect Didoabe's waiting-list inquiry endpoint for empty-state submissions.
    */
   onSubmitVacantInquiry?: (
-    payload: VacantInquiryPayload
+    payload: VacantInquiryPayload,
+    verification: { turnstileToken: string; website: string },
   ) => Promise<void> | void;
   /**
    * Optional callback when clicking Home in the temporary preview header.

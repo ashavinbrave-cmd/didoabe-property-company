@@ -41,7 +41,7 @@ test('maps applications into the private portal request contract', () => {
     preferredAlternativeLocation: 'Ntinda', submittedAt: '2026-10-03T00:00:00.000Z',
   };
   assert.deepEqual(mapApplicationToManagementPortal(payload), {
-    propertyId: 'prop_123', propertyName: 'Kira House', applicantName: 'Amina Example',
+    propertyId: 'prop_123', applicantName: 'Amina Example',
     applicantEmail: 'amina@example.com', applicantPhone: '+256772123456',
     occupation: '', moveInDate: '', householdSize: 1,
     message: 'Preferred alternative location: Ntinda',

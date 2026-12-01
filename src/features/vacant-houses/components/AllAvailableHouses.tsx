@@ -21,7 +21,10 @@ interface AllAvailableHousesProps {
   isUpdating: boolean;
   config: DidoabeContactConfig;
   isDemonstrationDataset: boolean;
-  onSubmitInquiry?: (payload: VacantInquiryPayload) => Promise<void> | void;
+  onSubmitInquiry?: (
+    payload: VacantInquiryPayload,
+    verification: { turnstileToken: string; website: string },
+  ) => Promise<void> | void;
 }
 
 export const AllAvailableHouses: React.FC<AllAvailableHousesProps> = ({

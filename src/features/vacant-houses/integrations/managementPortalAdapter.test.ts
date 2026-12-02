@@ -55,7 +55,8 @@ test('maps vacancy inquiries into the private portal request contract', () => {
     submittedAt: '2026-10-03T00:00:00.000Z',
   }), {
     visitorName: 'Amina Example', visitorEmail: 'amina@example.com',
-    visitorPhone: '+256772123456', subject: 'Vacancy inquiry for Kira',
+    visitorPhone: '+256772123456', preferredLocation: 'Kira',
+    subject: 'Vacancy inquiry for Kira',
     message: 'Please notify me about vacancies in Kira.',
   });
 });

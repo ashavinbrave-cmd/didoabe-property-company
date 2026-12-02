@@ -76,6 +76,7 @@ export function mapInquiryToManagementPortal(
     visitorName: payload.visitorName,
     visitorEmail: payload.visitorEmail,
     visitorPhone: payload.telephoneNumber,
+    preferredLocation: payload.preferredLocation,
     subject: `Vacancy inquiry for ${payload.preferredLocation}`,
     message: `Please notify me about vacancies in ${payload.preferredLocation}.`,
   };

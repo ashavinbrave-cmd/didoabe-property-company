@@ -11,6 +11,7 @@ import {
 import { isValidEmail } from '../../../utils/validation';
 import { ResilientImage } from './ResilientImage';
 import { PublicSubmissionVerification } from './PublicSubmissionVerification';
+import { getPublicSubmissionErrorMessage } from '../integrations/supabasePublic';
 
 interface EmptyStateProps {
   config: DidoabeContactConfig;
@@ -43,6 +44,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const validate = (): boolean => {
     const nextErrors: { name?: string; email?: string; location?: string; phone?: string } = {};
     if (visitorName.trim().length < 2) nextErrors.name = 'Please enter your name.';
+    else if (visitorName.trim().length > 120) nextErrors.name = 'Please keep your name to 120 characters or fewer.';
     if (!isValidEmail(visitorEmail.trim())) nextErrors.email = 'Please enter a valid email address.';
     if (preferredLocation.trim().length < 2) {
       nextErrors.location = 'Please enter your preferred area or town in Uganda.';
@@ -84,9 +86,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       // Keep technical details out of the public message, but make the actual
       // failure available in the browser console for support and diagnosis.
       console.error('Didoabe vacancy notification submission failed:', error);
-      setSubmissionError(
-        'We could not submit your inquiry. It has not been confirmed as received. Please check your connection and try again.'
-      );
+      setSubmissionError(getPublicSubmissionErrorMessage(error, 'inquiry'));
     } finally {
       setIsSubmitting(false);
     }
@@ -117,7 +117,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               Didoabe Tenant Waiting List
             </p>
             <p className="mt-1 text-sm font-medium leading-snug">
-              Share your preferred area with the management system once the inquiry service is connected.
+              Share your preferred area with the Didoabe management system.
             </p>
           </div>
         </div>
@@ -188,7 +188,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="empty-visitor-name" className="block text-xs font-semibold text-[#031130]/80 mb-1.5">Your name <span className="text-[#185DF1]">*</span></label>
-                  <input id="empty-visitor-name" autoComplete="name" maxLength={200} value={visitorName} onChange={(e) => { setVisitorName(e.target.value); setSubmissionError(null); if (errors.name) setErrors({ ...errors, name: undefined }); }} placeholder="Your full name" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F3F7FE] border border-[#031130]/15 text-sm text-[#031130] placeholder:text-[#031130]/45 focus:outline-none focus:bg-white focus:border-[#185DF1] focus:ring-2 focus:ring-[#185DF1]/20" />
+                  <input id="empty-visitor-name" autoComplete="name" maxLength={120} value={visitorName} onChange={(e) => { setVisitorName(e.target.value); setSubmissionError(null); if (errors.name) setErrors({ ...errors, name: undefined }); }} placeholder="Your full name" className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F3F7FE] border border-[#031130]/15 text-sm text-[#031130] placeholder:text-[#031130]/45 focus:outline-none focus:bg-white focus:border-[#185DF1] focus:ring-2 focus:ring-[#185DF1]/20" />
                   {errors.name && <p className="mt-1 text-xs text-red-700 font-medium">{errors.name}</p>}
                 </div>
                 <div>
@@ -269,7 +269,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                   className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#185DF1] hover:bg-[#144ED0] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#031130] focus-visible:ring-offset-2"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />
-                  <span>{isSubmitting ? 'Preparing...' : 'Notify Me of Vacancies'}</span>
+                  <span>{isSubmitting ? 'Submitting...' : 'Notify Me of Vacancies'}</span>
                 </button>
 
                 {whatsappUrl && (

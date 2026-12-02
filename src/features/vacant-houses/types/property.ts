@@ -94,6 +94,7 @@ export interface VacantInquiryPayload {
 
 export interface ManagementPortalInquiryRequest {
   propertyId?: string;
+  preferredLocation?: string;
   visitorName: string;
   visitorEmail: string;
   visitorPhone: string;

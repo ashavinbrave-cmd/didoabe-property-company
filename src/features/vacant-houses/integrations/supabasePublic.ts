@@ -195,8 +195,8 @@ async function submitPublicForm(
     }
     const code = isPublicSubmissionErrorCode(responseError)
       ? responseError
-      : response.status >= 500
-        ? 'portal_unavailable'
+      : response.status >= 500 || response.status === 408 || response.status === 429
+        ? 'submission_service_unavailable'
         : 'invalid_submission';
     throw new PublicSubmissionError(code);
   }

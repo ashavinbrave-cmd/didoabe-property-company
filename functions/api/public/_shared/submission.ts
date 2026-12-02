@@ -92,6 +92,7 @@ function validApplication(value: Record<string, unknown>): boolean {
 
 function validInquiry(value: Record<string, unknown>): boolean {
   return (value.propertyId === undefined || text(value.propertyId, 1, 128)) &&
+    (value.preferredLocation === undefined || text(value.preferredLocation, 0, 180)) &&
     text(value.visitorName, 2, 120) &&
     validEmail(value.visitorEmail) &&
     (value.visitorPhone === undefined || validPhone(value.visitorPhone)) &&
@@ -179,6 +180,7 @@ export async function handlePublicSubmission(
       }
     : {
         ...(body.propertyId !== undefined ? { propertyId: body.propertyId } : {}),
+        ...(body.preferredLocation !== undefined ? { preferredLocation: body.preferredLocation } : {}),
         visitorName: body.visitorName,
         visitorEmail: body.visitorEmail,
         ...(body.visitorPhone !== undefined ? { visitorPhone: body.visitorPhone } : {}),

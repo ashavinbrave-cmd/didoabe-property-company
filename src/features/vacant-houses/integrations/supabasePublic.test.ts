@@ -85,6 +85,7 @@ test('posts vacancy inquiries to the same-origin proxy', async () => {
     visitorName: 'Amina Example',
     visitorEmail: 'amina@example.com',
     visitorPhone: '+256772123456',
+    preferredLocation: 'Kira',
     subject: 'Vacancy inquiry for Kira',
     message: 'Please notify me about vacancies in Kira.',
     turnstileToken: 'turnstile-token',
@@ -121,4 +122,24 @@ test('uses a connection message for browser network failures', () => {
     getPublicSubmissionErrorMessage(new TypeError('fetch failed'), 'inquiry'),
     /connection problem/i,
   );
+});
+
+test('reports rate-limited proxy responses as a temporary service problem', async () => {
+  await withMockedFetch(async () => new Response(null, { status: 429 }), async () => {
+    await assert.rejects(
+      submitVacancyInquiry({
+        visitorName: 'Amina Example',
+        visitorEmail: 'amina@example.com',
+        preferredLocation: 'Kira',
+        telephoneNumber: '+256772123456',
+        submittedAt: '2026-10-03T00:00:00.000Z',
+      }, verification),
+      (error: unknown) => {
+        assert.ok(error instanceof PublicSubmissionError);
+        assert.equal(error.code, 'submission_service_unavailable');
+        assert.match(getPublicSubmissionErrorMessage(error, 'inquiry'), /try again later/i);
+        return true;
+      },
+    );
+  });
 });

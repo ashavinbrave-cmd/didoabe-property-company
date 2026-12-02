@@ -10,6 +10,7 @@ interface TurnstileApi {
       'error-callback': () => void;
     },
   ) => string;
+  reset: (widgetId?: string) => void;
   remove: (widgetId: string) => void;
 }
 
@@ -56,6 +57,7 @@ export function PublicSubmissionVerification({
   onWebsiteChange,
 }: PublicSubmissionVerificationProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const widgetIdRef = useRef<string | null>(null);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? '';
   const honeypotId = useId();
@@ -65,12 +67,11 @@ export function PublicSubmissionVerification({
     if (!siteKey || !containerRef.current) return;
 
     let disposed = false;
-    let widgetId: string | undefined;
     setVerificationError(null);
     loadTurnstile()
       .then(() => {
         if (disposed || !containerRef.current || !window.turnstile) return;
-        widgetId = window.turnstile.render(containerRef.current, {
+        widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           callback: onTokenChange,
           'expired-callback': () => onTokenChange(''),
@@ -89,9 +90,24 @@ export function PublicSubmissionVerification({
 
     return () => {
       disposed = true;
+      const widgetId = widgetIdRef.current;
+      widgetIdRef.current = null;
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
-  }, [siteKey, onTokenChange, resetVersion]);
+  }, [siteKey, onTokenChange]);
+
+  useEffect(() => {
+    if (resetVersion === 0) return;
+    onTokenChange('');
+    setVerificationError(null);
+    const widgetId = widgetIdRef.current;
+    if (!widgetId || !window.turnstile) return;
+    try {
+      window.turnstile.reset(widgetId);
+    } catch {
+      setVerificationError('The spam check could not be refreshed. Please reload and try again.');
+    }
+  }, [onTokenChange, resetVersion]);
 
   return (
     <div className="space-y-2">

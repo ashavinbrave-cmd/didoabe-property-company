@@ -9,6 +9,8 @@ type SubmissionKind = 'applications' | 'inquiries';
 
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_TEXT_LENGTH = 500;
+const TURNSTILE_TIMEOUT_MS = 8_000;
+const PORTAL_TIMEOUT_MS = 12_000;
 
 function jsonResponse(status: number, body: { ok: false; error: string } | { ok: true }) {
   return new Response(JSON.stringify(body), {
@@ -105,6 +107,7 @@ async function verifyTurnstile(token: string, secret: string, hostname: string):
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ secret, response: token }),
+    signal: AbortSignal.timeout(TURNSTILE_TIMEOUT_MS),
   });
   if (!response.ok) return false;
   const result: unknown = await response.json();
@@ -199,6 +202,7 @@ export async function handlePublicSubmission(
       },
       redirect: 'manual',
       body: JSON.stringify(portalPayload),
+      signal: AbortSignal.timeout(PORTAL_TIMEOUT_MS),
     });
   } catch {
     return jsonResponse(502, { ok: false, error: 'portal_unavailable' });

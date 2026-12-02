@@ -269,7 +269,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                   className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#185DF1] hover:bg-[#144ED0] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#031130] focus-visible:ring-offset-2"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />
-                  <span>{isSubmitting ? 'Preparing...' : 'Notify Me of Vacancies'}</span>
+                  <span>{isSubmitting ? 'Submitting...' : 'Notify Me of Vacancies'}</span>
                 </button>
 
                 {whatsappUrl && (

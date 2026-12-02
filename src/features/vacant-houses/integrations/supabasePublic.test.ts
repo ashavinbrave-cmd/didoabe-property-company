@@ -124,6 +124,42 @@ test('uses a connection message for browser network failures', () => {
   );
 });
 
+test('aborted submissions remain unconfirmed and reuse their idempotency key on retry', async () => {
+  const calls: Array<{ init?: RequestInit }> = [];
+  await withMockedFetch(async (_url, init) => {
+    calls.push({ init });
+    if (calls.length === 1) throw new DOMException('The request was aborted.', 'AbortError');
+    return new Response(null, { status: 202 });
+  }, async () => {
+    await assert.rejects(
+      submitVacancyInquiry({
+        visitorName: 'Amina Example',
+        visitorEmail: 'amina@example.com',
+        preferredLocation: 'Kira',
+        telephoneNumber: '+256772123456',
+        submittedAt: '2026-10-03T00:00:00.000Z',
+      }, verification),
+      (error: unknown) => {
+        assert.match(getPublicSubmissionErrorMessage(error, 'inquiry'), /connection problem/i);
+        return true;
+      },
+    );
+    await submitVacancyInquiry({
+      visitorName: 'Amina Example',
+      visitorEmail: 'amina@example.com',
+      preferredLocation: 'Kira',
+      telephoneNumber: '+256772123456',
+      submittedAt: '2026-10-03T00:00:00.000Z',
+    }, { ...verification, turnstileToken: 'fresh-token' });
+  });
+
+  assert.ok(calls[0].init?.signal instanceof AbortSignal);
+  assert.equal(
+    new Headers(calls[0].init?.headers).get('Idempotency-Key'),
+    new Headers(calls[1].init?.headers).get('Idempotency-Key'),
+  );
+});
+
 test('reports rate-limited proxy responses as a temporary service problem', async () => {
   await withMockedFetch(async () => new Response(null, { status: 429 }), async () => {
     await assert.rejects(

@@ -76,6 +76,7 @@ export function getPublicSubmissionErrorMessage(
 }
 
 const pendingSubmissionKeys = new Map<string, string>();
+const PUBLIC_SUBMISSION_TIMEOUT_MS = 25_000;
 
 interface DatabaseProperty {
   id: string;
@@ -177,30 +178,37 @@ async function submitPublicForm(
     }
     pendingSubmissionKeys.set(fingerprint, idempotencyKey);
   }
-  const response = await fetch(`/api/public/${route}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Idempotency-Key': idempotencyKey,
-    },
-    body: JSON.stringify({ ...payload, ...verification }),
-  });
-  if (!response.ok) {
-    let responseError: unknown;
-    try {
-      const body: unknown = await response.json();
-      if (isRecord(body)) responseError = body.error;
-    } catch {
-      // Use the status-based safe fallback when the proxy response is not JSON.
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), PUBLIC_SUBMISSION_TIMEOUT_MS);
+  try {
+    const response = await fetch(`/api/public/${route}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ ...payload, ...verification }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      let responseError: unknown;
+      try {
+        const body: unknown = await response.json();
+        if (isRecord(body)) responseError = body.error;
+      } catch {
+        // Use the status-based safe fallback when the proxy response is not JSON.
+      }
+      const code = isPublicSubmissionErrorCode(responseError)
+        ? responseError
+        : response.status >= 500 || response.status === 408 || response.status === 429
+          ? 'submission_service_unavailable'
+          : 'invalid_submission';
+      throw new PublicSubmissionError(code);
     }
-    const code = isPublicSubmissionErrorCode(responseError)
-      ? responseError
-      : response.status >= 500 || response.status === 408 || response.status === 429
-        ? 'submission_service_unavailable'
-        : 'invalid_submission';
-    throw new PublicSubmissionError(code);
+    pendingSubmissionKeys.delete(fingerprint);
+  } finally {
+    globalThis.clearTimeout(timeoutId);
   }
-  pendingSubmissionKeys.delete(fingerprint);
 }
 
 export async function submitPublicApplication(

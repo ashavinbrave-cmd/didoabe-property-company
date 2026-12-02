@@ -229,3 +229,26 @@ test('rejects a Turnstile token verified for a different hostname', async () => 
     assert.equal(response.status, 403);
   });
 });
+
+test('fails closed with a temporary error when Turnstile verification times out', async () => {
+  await withMockedFetch(async () => {
+    throw new DOMException('The request was aborted.', 'AbortError');
+  }, async () => {
+    const response = await handlePublicSubmission(request(application), env, 'applications');
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { ok: false, error: 'verification_unavailable' });
+  });
+});
+
+test('returns an upstream error when the portal request times out', async () => {
+  await withMockedFetch(async (input) => {
+    if (input === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      return Response.json({ success: true, hostname: 'public.example' });
+    }
+    throw new DOMException('The request was aborted.', 'AbortError');
+  }, async () => {
+    const response = await handlePublicSubmission(request(inquiry), env, 'inquiries');
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), { ok: false, error: 'portal_unavailable' });
+  });
+});
